@@ -1,0 +1,94 @@
+#!/bin/bash
+set -euo pipefail
+
+umask 027
+REPO_ROOT="/repositories"
+
+usage() {
+    cat >&2 <<'EOF'
+Usage: gitzuedev-import <source-repo-url> [target-repo-path]
+
+Clones a Git repository as a bare repository under /repositories and
+removes upstream remote configuration so it is disconnected.
+
+Examples:
+  gitzuedev-import https://github.com/example/app.git
+  gitzuedev-import git@github.com:example/app.git team/app.git
+EOF
+    exit 1
+}
+
+reject() {
+    echo "Error: $1" >&2
+    exit 1
+}
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    usage
+fi
+
+src_url="$1"
+target_arg="${2:-}"
+
+if [ -z "$src_url" ] || [[ "$src_url" == -* ]]; then
+    reject "Invalid source repository URL"
+fi
+
+# Derive target name from URL if not explicitly provided
+if [ -z "$target_arg" ]; then
+    trimmed_url="${src_url%/}"
+    base_name="${trimmed_url##*/}"
+    base_name="${base_name##*:}"
+    [ -z "$base_name" ] && reject "Could not determine target repository name from URL"
+    case "$base_name" in
+        *.git) target_arg="$base_name" ;;
+        *)     target_arg="${base_name}.git" ;;
+    esac
+fi
+
+# Reject leading slashes, option-like names, or traversal segments
+if [[ "$target_arg" == /* ]] || [[ "$target_arg" == -* ]]; then
+    reject "Target path must be relative to $REPO_ROOT and not start with '-'"
+fi
+
+IFS='/' read -r -a segments <<< "$target_arg"
+for seg in "${segments[@]}"; do
+    if [ -z "$seg" ] || [ "$seg" = "." ] || [ "$seg" = ".." ]; then
+        reject "Invalid target path segment: $target_arg"
+    fi
+done
+
+base_real=$(realpath -m "$REPO_ROOT") || reject "Repository root unavailable"
+target_real=$(realpath -m "$base_real/$target_arg") || reject "Invalid target path"
+
+case "$target_real" in
+    "$base_real"/*) ;;
+    *) reject "Target path escapes $REPO_ROOT" ;;
+esac
+
+if [ -e "$target_real" ]; then
+    reject "Target already exists: $target_real"
+fi
+
+parent_dir=$(dirname "$target_real")
+mkdir -p "$parent_dir"
+
+cleanup_partial() {
+    if [ -e "$target_real" ]; then
+        rm -rf -- "$target_real"
+    fi
+}
+trap cleanup_partial ERR
+
+# Clone bare repository with all branches and tags
+git clone --bare -- "$src_url" "$target_real" >&2
+
+# Disconnect from upstream by removing origin remote and branch upstream links
+git -C "$target_real" remote remove origin 2>/dev/null || true
+for cfg_key in $(git -C "$target_real" config --name-only --get-regexp '^branch\..*\.(remote|merge)$' 2>/dev/null || true); do
+    git -C "$target_real" config --unset-all "$cfg_key"
+done
+
+trap - ERR
+
+printf '%s\n' "$target_real"
