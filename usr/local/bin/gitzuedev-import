@@ -3,13 +3,16 @@ set -euo pipefail
 
 umask 027
 REPO_ROOT="/repositories"
+GIT_USER="git"
+GIT_GROUP="git"
 
 usage() {
     cat >&2 <<'EOF'
 Usage: gitzuedev-import <source-repo-url> [target-repo-path]
 
-Clones a Git repository as a bare repository under /repositories and
-removes upstream remote configuration so it is disconnected.
+Clones a Git repository as a bare repository under /repositories,
+removes upstream remote configuration so it is disconnected, and sets
+ownership to git:git.
 
 Examples:
   gitzuedev-import https://github.com/example/app.git
@@ -34,7 +37,6 @@ if [ -z "$src_url" ] || [[ "$src_url" == -* ]]; then
     reject "Invalid source repository URL"
 fi
 
-# Derive target name from URL if not explicitly provided
 if [ -z "$target_arg" ]; then
     trimmed_url="${src_url%/}"
     base_name="${trimmed_url##*/}"
@@ -46,7 +48,6 @@ if [ -z "$target_arg" ]; then
     esac
 fi
 
-# Reject leading slashes, option-like names, or traversal segments
 if [[ "$target_arg" == /* ]] || [[ "$target_arg" == -* ]]; then
     reject "Target path must be relative to $REPO_ROOT and not start with '-'"
 fi
@@ -80,14 +81,18 @@ cleanup_partial() {
 }
 trap cleanup_partial ERR
 
-# Clone bare repository with all branches and tags
 git clone --bare -- "$src_url" "$target_real" >&2
 
-# Disconnect from upstream by removing origin remote and branch upstream links
 git -C "$target_real" remote remove origin 2>/dev/null || true
 for cfg_key in $(git -C "$target_real" config --name-only --get-regexp '^branch\..*\.(remote|merge)$' 2>/dev/null || true); do
     git -C "$target_real" config --unset-all "$cfg_key"
 done
+
+# Assign ownership of new directories under /repositories to git:git
+chown -R "$GIT_USER:$GIT_GROUP" "$target_real"
+if [ "$parent_dir" != "$base_real" ]; then
+    chown "$GIT_USER:$GIT_GROUP" "$parent_dir"
+fi
 
 trap - ERR
 
