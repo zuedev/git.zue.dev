@@ -1,42 +1,90 @@
 #!/bin/bash
+set -u
+set -o pipefail
 
-if [ -z "$SSH_ORIGINAL_COMMAND" ]; then
-    echo "Interactive login not permitted" >&2
+umask 027
+REPO_ROOT="/repositories"
+
+reject() {
+    echo "$1" >&2
     exit 1
+}
+
+if [ -z "${SSH_ORIGINAL_COMMAND:-}" ]; then
+    reject "Interactive login not permitted"
 fi
 
-# Normalize modern Git command syntax
-SSH_ORIGINAL_COMMAND=$(echo "$SSH_ORIGINAL_COMMAND" | sed \
-    's/^git upload-pack/git-upload-pack/;
-     s/^git receive-pack/git-receive-pack/;
-     s/^git upload-archive/git-upload-archive/')
+# Normalize space-separated Git commands into dash-separated forms
+cmd_line="$SSH_ORIGINAL_COMMAND"
+case "$cmd_line" in
+    "git upload-pack "*)    cmd_line="git-upload-pack ${cmd_line#git upload-pack }" ;;
+    "git receive-pack "*)  cmd_line="git-receive-pack ${cmd_line#git receive-pack }" ;;
+    "git upload-archive "*) cmd_line="git-upload-archive ${cmd_line#git upload-archive }" ;;
+esac
 
-cmd=$(echo "$SSH_ORIGINAL_COMMAND" | cut -d' ' -f1)
-path=$(echo "$SSH_ORIGINAL_COMMAND" | cut -d"'" -f2)
-
-# Reject path traversal and absolute paths so everything stays under /repositories
-if [[ -z "$path" ]] || [[ "$path" == *..* ]] || [[ "$path" == /* ]]; then
-    echo "Invalid path" >&2
-    exit 1
+# Expect "<command> <repo-arg>" without extra trailing arguments
+cmd="${cmd_line%% *}"
+if [ "$cmd" = "$cmd_line" ]; then
+    reject "Missing repository argument"
 fi
+
+raw_arg="${cmd_line#* }"
+
+# Strip matching single or double outer quotes if present
+if [[ "$raw_arg" == \'*\' ]] && [ "${#raw_arg}" -ge 2 ]; then
+    inner="${raw_arg:1:${#raw_arg}-2}"
+    # Reject embedded single quotes rather than guessing shell escaping
+    [[ "$inner" == *"'"* ]] && reject "Invalid quoting in path"
+    repo_arg="$inner"
+elif [[ "$raw_arg" == \"*\" ]] && [ "${#raw_arg}" -ge 2 ]; then
+    inner="${raw_arg:1:${#raw_arg}-2}"
+    [[ "$inner" == *'"'* || "$inner" == *'\'* ]] && reject "Invalid quoting in path"
+    repo_arg="$inner"
+else
+    # Reject whitespace or shell metacharacters in unquoted arguments
+    [[ "$raw_arg" =~ [[:space:]\;\|\&\$\`\<>\(\)] ]] && reject "Invalid characters in path"
+    repo_arg="$raw_arg"
+fi
+
+# Reject empty paths, leading slashes, or leading dashes (option injection)
+if [ -z "$repo_arg" ] || [[ "$repo_arg" == /* ]] || [[ "$repo_arg" == -* ]]; then
+    reject "Invalid repository path"
+fi
+
+# Validate every path segment so ".", "..", or empty segments cannot slip through
+IFS='/' read -r -a segments <<< "$repo_arg"
+for seg in "${segments[@]}"; do
+    if [ -z "$seg" ] || [ "$seg" = "." ] || [ "$seg" = ".." ]; then
+        reject "Invalid path segment"
+    fi
+done
 
 case "$cmd" in
     git-upload-pack|git-receive-pack|git-upload-archive)
-        repo_path="/repositories/$path"
+        base_real=$(realpath -m "$REPO_ROOT") || reject "Repository root unavailable"
+        target_real=$(realpath -m "$base_real/$repo_arg") || reject "Invalid target path"
 
-        if [ ! -d "$repo_path" ]; then
+        # Ensure resolved path stays strictly inside REPO_ROOT
+        case "$target_real" in
+            "$base_real"/*) ;;
+            *) reject "Path escapes repository root" ;;
+        esac
+
+        if [ ! -e "$target_real" ]; then
             if [ "$cmd" = "git-upload-pack" ]; then
-                git init --bare "$repo_path" >&2 || exit 1
+                parent_dir=$(dirname "$target_real")
+                mkdir -p "$parent_dir" || reject "Failed to create parent directory"
+                git init --bare -- "$target_real" >&2 || reject "Failed to initialize repository"
             else
-                echo "Repository not found: $repo_path" >&2
-                exit 1
+                reject "Repository not found: $repo_arg"
             fi
+        elif [ ! -d "$target_real" ]; then
+            reject "Target exists and is not a directory"
         fi
 
-        exec "$cmd" "$repo_path"
+        exec "$cmd" "$target_real"
         ;;
     *)
-        echo "Command not allowed: $cmd" >&2
-        exit 1
+        reject "Command not allowed: $cmd"
         ;;
 esac
