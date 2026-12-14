@@ -10,13 +10,13 @@ usage() {
     cat >&2 <<'EOF'
 Usage: gitzuedev-import <source-repo-url> [target-repo-path]
 
-Clones a Git repository as a bare repository under /repositories,
-removes upstream remote configuration so it is disconnected, and sets
-ownership to git:git.
+Clones a Git repository as a bare repository under /repositories without
+a .git suffix, removes upstream remote configuration so it is
+disconnected, and sets ownership to git:git.
 
 Examples:
   gitzuedev-import https://github.com/example/app.git
-  gitzuedev-import git@github.com:example/app.git team/app.git
+  gitzuedev-import git@github.com:example/app.git team/app
 EOF
     exit 1
 }
@@ -41,11 +41,11 @@ if [ -z "$target_arg" ]; then
     trimmed_url="${src_url%/}"
     base_name="${trimmed_url##*/}"
     base_name="${base_name##*:}"
+    base_name="${base_name%.git}"
     [ -z "$base_name" ] && reject "Could not determine target repository name from URL"
-    case "$base_name" in
-        *.git) target_arg="$base_name" ;;
-        *)     target_arg="${base_name}.git" ;;
-    esac
+    target_arg="$base_name"
+else
+    target_arg="${target_arg%.git}"
 fi
 
 if [[ "$target_arg" == /* ]] || [[ "$target_arg" == -* ]]; then
