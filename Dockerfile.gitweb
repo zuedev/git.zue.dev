@@ -1,0 +1,5 @@
+FROM mlan/gitweb
+
+COPY gitweb/gitweb-common.conf /etc/gitweb-common.conf
+COPY gitweb/site_footer.html /site_footer.html
+COPY gitweb/home_text.html /home_text.html

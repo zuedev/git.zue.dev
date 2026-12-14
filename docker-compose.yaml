@@ -40,8 +40,7 @@ services:
       - tailscale
 
   gitweb:
-    build:
-      context: ./gitweb
+    image: ghcr.io/zuedev/git.zue.dev/gitweb:latest
     ports:
       - "8080:80"
     environment:
