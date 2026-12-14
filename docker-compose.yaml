@@ -24,6 +24,30 @@ services:
     depends_on:
       - tailscale
 
+  rgit:
+    image: ghcr.io/w4/rgit:main
+    command:
+      - "[::]:8000"
+      - /git
+      - -d /tmp/rgit-cache.db
+    volumes:
+      - ./repositories:/git
+    environment:
+      - REFRESH_INTERVAL=5m
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+
+  gitweb:
+    image: mlan/gitweb
+    ports:
+      - "8080:80"
+    environment:
+      PROJECTS_LIST: ""
+    volumes:
+      - ./repositories:/var/lib/git/repositories:ro
+
   tailscale:
     image: tailscale/tailscale:v1.92.4
     hostname: git
