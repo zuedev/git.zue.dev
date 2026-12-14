@@ -1,0 +1,1 @@
+* * * * * git /bin/bash /scripts/fix-repo-perms.bash >> /home/git/.logs/fix-repo-perms.log 2>&1

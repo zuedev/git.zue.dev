@@ -2,7 +2,7 @@
 set -u
 set -o pipefail
 
-umask 027
+umask 022
 REPO_ROOT="/repositories"
 
 reject() {
