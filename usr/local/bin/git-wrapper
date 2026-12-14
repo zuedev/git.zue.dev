@@ -42,7 +42,8 @@ elif [[ "$raw_arg" == \"*\" ]] && [ "${#raw_arg}" -ge 2 ]; then
     repo_arg="$inner"
 else
     # Reject whitespace or shell metacharacters in unquoted arguments
-    [[ "$raw_arg" =~ [[:space:]\;\|\&\$\`\<>\(\)] ]] && reject "Invalid characters in path"
+    invalid_chars='[[:space:];|&$`<>()]'
+    [[ "$raw_arg" =~ $invalid_chars ]] && reject "Invalid characters in path"
     repo_arg="$raw_arg"
 fi
 
