@@ -47,9 +47,6 @@ services:
       PROJECTS_LIST: ""
     volumes:
       - ./repositories:/var/lib/git/repositories:ro
-      - ./gitweb-common.conf:/etc/gitweb-common.conf:ro
-      - ./site_footer.html:/site_footer.html:ro
-      - ./home_text.html:/home_text.html:ro
 
   tailscale:
     image: tailscale/tailscale:v1.92.4
