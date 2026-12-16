@@ -1,9 +1,6 @@
 {
   "$schema": "https://git.zue.dev/gitinfo/plain/gitinfo.schema.json",
-  "root": "https://git.zue.dev/git.zue.dev",
+  "root": "https://github.com/zuedev/git.zue.dev",
   "gitmail": "patches+git.zue.dev@git.zue.dev",
-  "description": "Server configuration for my git server, powered by Docker.",
-  "mirrors": [
-    "https://github.com/zuedev/git.zue.dev"
-  ]
+  "description": "Server configuration for my git server, powered by Docker."
 }
