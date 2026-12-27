@@ -17,6 +17,10 @@ services:
   gitweb:
     image: ghcr.io/zuedev/git.zue.dev/gitweb:latest
     restart: unless-stopped
+    environment:
+      PRIVATE_REPOS: |
+        secret-project=password
+        another-secret-project=a longer password
     volumes:
       - ./repositories:/var/lib/git/repositories:ro
     network_mode: service:tailscale

@@ -1,3 +1,4 @@
 /repositories/
 /tailscale-data/
 /.secrets/
+/.env

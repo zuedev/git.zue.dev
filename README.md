@@ -13,3 +13,26 @@ To start the development environment, run the following command:
 ```bash
 docker compose -f docker-compose.dev.yaml up --build --remove-orphans --watch
 ```
+
+## Private repositories
+
+Repositories are public on the website unless they have a password. Passwords are set in a `.env` file next to `docker-compose.yaml` on the server, one `repo=password` per line:
+
+```bash
+PRIVATE_REPOS='
+secret-project=a long random password
+clients=another long password
+'
+```
+
+An entry also covers everything below it, so `clients` protects `clients/app` too. Passwords can't contain a single quote (`'`), because it ends the value.
+
+Keep the file readable only by you (`chmod 600 .env`), and apply changes with `docker compose up -d gitweb`.
+
+Private repositories are left out of the project list, and opening one directly asks for its password. Any username works. The password is for the website only; cloning and pushing still use SSH.
+
+- **Add the password before the first push.** Until then, the repository is public.
+- **Check each new entry in a private browser window.** A misspelled repository name isn't detected, and leaves the real one public.
+- **Use long random passwords.** There is no limit on attempts, and anyone who guesses a repository's name can see that it exists.
+- **Check the mirrors in `.gitinfo`.** They are still pushed to, so they need to be private as well.
+- **Don't serve private repositories with cgit.** It ignores these passwords.
