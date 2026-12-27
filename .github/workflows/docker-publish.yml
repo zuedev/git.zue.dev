@@ -3,6 +3,9 @@ name: Publish Docker Image
 on:
   push:
     branches: [master]
+  schedule:
+    # Weekly, to pick up security updates to the packages in the images
+    - cron: "0 4 * * 1"
   workflow_dispatch:
 
 jobs:

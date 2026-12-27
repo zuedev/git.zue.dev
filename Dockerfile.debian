@@ -25,12 +25,18 @@ RUN mkdir -p /repositories && chown git:git /repositories
 # Keys will be generated at container startup and persisted via a volume mount.
 RUN rm -f /etc/ssh/ssh_host_*
 
-# Disallow password authentication for security reasons.
-# Point sshd to the persistent host key location.
-RUN echo "PasswordAuthentication no" >> /etc/ssh/sshd_config && \
-    echo "HostKey /run/ssh/ssh_host_rsa_key" >> /etc/ssh/sshd_config && \
-    echo "HostKey /run/ssh/ssh_host_ecdsa_key" >> /etc/ssh/sshd_config && \
-    echo "HostKey /run/ssh/ssh_host_ed25519_key" >> /etc/ssh/sshd_config
+# Our sshd settings. Debian's sshd_config includes this directory before its own
+# settings, and sshd uses the first value it finds.
+COPY --chmod=644 etc/ssh/sshd_config.d/git.zue.dev.conf /etc/ssh/sshd_config.d/
+
+# Stop the build if the git user's restrictions aren't active. sshd needs a host
+# key to run this check, so make a temporary one.
+RUN mkdir -p /run/ssh && ssh-keygen -q -N "" -t ed25519 -f /run/ssh/ssh_host_ed25519_key && \
+    /usr/sbin/sshd -T -C user=git,host=localhost,addr=127.0.0.1 > /tmp/sshd.txt && \
+    grep -qix "forcecommand /usr/local/bin/git-wrapper" /tmp/sshd.txt && \
+    grep -qix "disableforwarding yes" /tmp/sshd.txt && \
+    grep -qix "passwordauthentication no" /tmp/sshd.txt && \
+    rm -r /run/ssh /tmp/sshd.txt
 
 # Copy the entrypoint script into the container
 COPY entrypoint.bash /
@@ -55,10 +61,6 @@ COPY usr/local/bin/* /usr/local/bin/
 
 # Set appropriate permissions for local scripts
 RUN chmod +x /usr/local/bin/*
-
-# Add our git-wrapper to a new Match block in the sshd_config
-RUN echo "Match User git" >> /etc/ssh/sshd_config && \
-    echo "    ForceCommand /usr/local/bin/git-wrapper" >> /etc/ssh/sshd_config
 
 # Make the entrypoint script executable
 RUN chmod +x /entrypoint.bash

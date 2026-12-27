@@ -1,11 +1,33 @@
-FROM mlan/gitweb
+# syntax=docker/dockerfile:1
 
-# The base image points PROJECTS_LIST at a Gitolite projects.list file, which we
-# don't have, so gitweb finds no projects. Empty makes it scan PROJECTROOT on
-# every request, so new repositories show up without any extra steps.
-ENV PROJECTS_LIST=""
+# gitweb behind nginx. nginx passes requests to fcgiwrap, which runs gitweb as
+# its own unprivileged user.
+FROM alpine:3.25
 
-COPY gitweb/gitweb-common.conf /etc/gitweb-common.conf
-COPY gitweb/site_footer.html /site_footer.html
-COPY gitweb/home_text.html /home_text.html
-COPY gitweb/nginx.conf.envsubst /usr/share/misc/nginx.conf.envsubst
+RUN apk add --no-cache \
+    fcgiwrap \
+    git-gitweb \
+    highlight \
+    nginx \
+    perl-cgi \
+    spawn-fcgi \
+    && adduser -S -D -H -h /var/empty -s /sbin/nologin gitweb
+
+# Served from our own site, so no outside script runs on private pages. The build
+# fails if the file ever differs from this checksum.
+ADD --checksum=sha256:310eb026e5c44872cfe0a17e2ed4922904875416311adfcdac3da111a757ecad --chmod=644 \
+    https://unpkg.com/darkreader@4.9.105/darkreader.js /usr/share/gitweb/static/darkreader.js
+
+COPY --chmod=644 gitweb/nginx.conf /etc/nginx/nginx.conf
+COPY --chmod=644 gitweb/gitweb.conf /etc/gitweb.conf
+COPY --chmod=644 gitweb/site_footer.html /site_footer.html
+COPY --chmod=644 gitweb/home_text.html /home_text.html
+COPY --chmod=755 gitweb/entrypoint.sh /entrypoint.sh
+
+RUN nginx -t
+
+EXPOSE 80
+
+HEALTHCHECK CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
+
+ENTRYPOINT ["/entrypoint.sh"]

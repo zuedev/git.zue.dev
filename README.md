@@ -33,6 +33,6 @@ Private repositories are left out of the project list, and opening one directly 
 
 - **Add the password before the first push.** Until then, the repository is public.
 - **Check each new entry in a private browser window.** A misspelled repository name isn't detected, and leaves the real one public.
-- **Use long random passwords.** There is no limit on attempts, and anyone who guesses a repository's name can see that it exists.
+- **Use long random passwords.** Attempts are only slowed down, and anyone who guesses a repository's name can see that it exists.
 - **Check the mirrors in `.gitinfo`.** They are still pushed to, so they need to be private as well.
 - **Don't serve private repositories with cgit.** It ignores these passwords.

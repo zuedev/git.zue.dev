@@ -1,4 +1,4 @@
-<script src="https://unpkg.com/darkreader@4.9.105/darkreader.js"></script>
+<script src="/static/darkreader.js"></script>
 
 <!-- Dark Reader -->
 <script>
@@ -31,16 +31,15 @@
       // skip if no title
       if (!title) return;
 
-      link.innerHTML = parseMarkdownLinks(title);
+      // textContent, not innerHTML: descriptions come from the repo and could contain HTML
+      link.textContent = parseMarkdownLinks(title);
     });
 
     document.querySelectorAll(".projects_list tr td").forEach((td) => {
-      const innerHTML = td.innerHTML;
+      // skip empty cells and cells that contain markup
+      if (!td.textContent || td.children.length) return;
 
-      // skip if no title
-      if (!innerHTML) return;
-
-      td.innerHTML = parseMarkdownLinks(innerHTML);
+      td.textContent = parseMarkdownLinks(td.textContent);
     });
   } catch (error) {}
 </script>
