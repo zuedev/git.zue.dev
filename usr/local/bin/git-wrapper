@@ -72,7 +72,7 @@ case "$cmd" in
         esac
 
         if [ ! -e "$target_real" ]; then
-            if [ "$cmd" = "git-upload-pack" ]; then
+            if [ "$cmd" = "git-receive-pack" ]; then
                 parent_dir=$(dirname "$target_real")
                 mkdir -p "$parent_dir" || reject "Failed to create parent directory"
                 git init --bare -- "$target_real" >&2 || reject "Failed to initialize repository"
