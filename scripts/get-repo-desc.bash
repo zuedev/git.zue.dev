@@ -2,6 +2,7 @@
 
 # This script extracts the repository description from the .gitinfo file and writes it to the repository's description file.
 
+REPO_ROOT="${REPO_ROOT:-/repositories}"
 LOCK_FILE=/var/lock/get-repo-desc.lock
 
 exec 9>"$LOCK_FILE"
@@ -10,10 +11,12 @@ if ! flock --nonblock 9; then
   exit 1
 fi
 
-for repository in /repositories/*; do
-  echo "Processing repository: $(basename "$repository")"
+# Repositories can be nested (group/repo), so look for directories with a HEAD file and don't search inside them.
+while IFS= read -r -d '' repository; do
+  name="${repository#"$REPO_ROOT"/}"
+  echo "Processing repository: $name"
 
-  cd /repositories/$(basename "$repository")
+  cd "$repository" || continue
 
   gitinfoExists=$(git ls-tree HEAD -- .gitinfo 2>/dev/null)
 
@@ -21,8 +24,8 @@ for repository in /repositories/*; do
 
   # does gitinfo exist?
   if [ -z "$gitinfoExists" ]; then
-    echo "No .gitinfo found for $(basename "$repository"). Blanking description."
-    echo "" > /repositories/$(basename "$repository")/description
+    echo "No .gitinfo found for $name. Blanking description."
+    echo "" > "$repository/description"
     continue
   fi
 
@@ -36,5 +39,5 @@ for repository in /repositories/*; do
   echo "Extracted description: $description"
 
   # write description to repository description file
-  echo "$description" > /repositories/$(basename "$repository")/description
-done
+  echo "$description" > "$repository/description"
+done < <(find "$REPO_ROOT" -mindepth 1 -type d -exec test -f '{}/HEAD' \; -print0 -prune)
