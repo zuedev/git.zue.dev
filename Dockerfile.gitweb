@@ -1,5 +1,10 @@
 FROM mlan/gitweb
 
+# The base image points PROJECTS_LIST at a Gitolite projects.list file, which we
+# don't have, so gitweb finds no projects. Empty makes it scan PROJECTROOT on
+# every request, so new repositories show up without any extra steps.
+ENV PROJECTS_LIST=""
+
 COPY gitweb/gitweb-common.conf /etc/gitweb-common.conf
 COPY gitweb/site_footer.html /site_footer.html
 COPY gitweb/home_text.html /home_text.html
