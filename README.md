@@ -31,6 +31,18 @@ Keep the file readable only by you (`chmod 600 .env`), and apply changes with `d
 
 Private repositories are left out of the project list, and opening one directly asks for its password. Any username works. The password is for the website only; cloning and pushing still use SSH.
 
+### Seeing every repository
+
+Set an admin password in the same `.env` file, and apply it the same way:
+
+```bash
+ADMIN_PASSWORD='a long random password'
+```
+
+Then use the "Admin sign in" link at the top of any page (or open `/?login`) and enter it, with any username. The project list now includes private repositories, and they open without asking for their own passwords. Browsers usually stay signed in until they are closed. Without `ADMIN_PASSWORD`, there is no link and no admin sign-in.
+
+### Things to watch
+
 - **Add the password before the first push.** Until then, the repository is public.
 - **Check each new entry in a private browser window.** A misspelled repository name isn't detected, and leaves the real one public.
 - **Use long random passwords.** Attempts are only slowed down, and anyone who guesses a repository's name can see that it exists.

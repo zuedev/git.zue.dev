@@ -18,6 +18,7 @@ services:
     image: ghcr.io/zuedev/git.zue.dev/gitweb:latest
     restart: unless-stopped
     environment:
+      ADMIN_PASSWORD: somepassword
       PRIVATE_REPOS: |
         secret-project=password
         another-secret-project=a longer password

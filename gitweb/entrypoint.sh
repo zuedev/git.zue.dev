@@ -10,6 +10,6 @@ rm -f /run/gitweb.sock
 spawn-fcgi -s /run/gitweb.sock -M 0600 -U nginx -u gitweb -- /usr/bin/fcgiwrap -c 8 -f
 
 # Only gitweb needs the passwords.
-unset PRIVATE_REPOS
+unset PRIVATE_REPOS ADMIN_PASSWORD
 
 exec nginx -g 'daemon off;'
