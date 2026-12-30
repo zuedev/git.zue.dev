@@ -39,7 +39,7 @@ Set an admin password in the same `.env` file, and apply it the same way:
 ADMIN_PASSWORD='a long random password'
 ```
 
-Then use the "Admin sign in" link at the top of any page (or open `/?login`) and enter it, with any username. The project list now includes private repositories, and they open without asking for their own passwords. Browsers usually stay signed in until they are closed. Without `ADMIN_PASSWORD`, there is no link and no admin sign-in.
+Then use the "Admin sign in" link at the top of any page (or open `/?login`) and enter it, with any username. The project list now includes private repositories, and they open without asking for their own passwords. You stay signed in for 30 days, or until you use the "sign out" link. Changing the password signs out every browser. Without `ADMIN_PASSWORD`, there is no link and no admin sign-in.
 
 ### Things to watch
 
