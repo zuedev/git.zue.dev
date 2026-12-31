@@ -1,5 +1,7 @@
 <!-- Shown at the top of every page, in every theme. gitweb.conf hides the admin
-     links that don't apply. -->
+     links that don't apply. gitweb sends pages as XHTML, so this has to be valid
+     XML, or browsers show an error instead of the page. CDATA is what lets the
+     scripts use & and <. -->
 <style>
   .site_header {
     display: flex;
@@ -22,6 +24,7 @@
 
 <!-- theme dropdown: gitweb.conf reads the cookie and picks the theme -->
 <script>
+  //<![CDATA[
   (function () {
     const select = document.getElementById("theme_select");
     const savedTheme = () =>
@@ -40,10 +43,12 @@
       if (event.persisted && savedTheme() !== pageTheme) location.reload();
     });
   })();
+  //]]>
 </script>
 
 <!-- markdown-style links for repo descriptions -->
 <script>
+  //<![CDATA[
   function parseMarkdownLinks(text) {
     const result = text.replace(/\[([^\]]+)\]\(([^\)]+)\)/, "$1");
     console.log("parseMarkdownLinks", text, result);
@@ -68,4 +73,5 @@
       td.textContent = parseMarkdownLinks(td.textContent);
     });
   });
+  //]]>
 </script>

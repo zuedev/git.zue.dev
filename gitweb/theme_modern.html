@@ -1,11 +1,13 @@
 <!-- "Modern" theme. gitweb.conf adds this to <head> in place of gitweb.css.
-     Tailwind compiles the stylesheet below in the browser. -->
+     Tailwind compiles the stylesheet below in the browser. This has to be valid
+     XML, like site_header.html. -->
 <style>
   :root { color-scheme: light dark; }
   /* Hide the page until Tailwind is ready, so it doesn't flash unstyled. */
   .theme_loading body { visibility: hidden; }
 </style>
 <script>
+  //<![CDATA[
   document.documentElement.classList.add("theme_loading");
   // Show the page anyway if Tailwind doesn't load.
   setTimeout(() => document.documentElement.classList.remove("theme_loading"), 1500);
@@ -13,10 +15,6 @@
   // gitweb separates links with "|" as plain text. Drop those, and mark the
   // name of the current page, so that links can be styled as tabs and buttons.
   document.addEventListener("DOMContentLoaded", () => {
-    // Browsers show the end of gitweb's XML doctype as text.
-    const first = document.body.firstChild;
-    if (first.nodeType === Node.TEXT_NODE && first.textContent.trim() === "]>") first.remove();
-
     // Some headings are blank, only there as a coloured bar.
     document.querySelectorAll("div.title").forEach((title) => {
       if (!title.textContent.trim()) title.remove();
@@ -25,7 +23,7 @@
     document.querySelectorAll(".page_nav, td.link, .log_link").forEach((element) => {
       let firstRow = element.matches(".page_nav");
       [...element.childNodes].forEach((node) => {
-        if (node.nodeName === "BR" && element.matches(".page_nav")) {
+        if (node.localName === "br" && element.matches(".page_nav")) {
           firstRow = false;
           const rowBreak = document.createElement("div");
           rowBreak.className = "row_break";
@@ -45,8 +43,8 @@
       });
     });
   });
+  //]]>
 </script>
-<script src="/static/tailwindcss.js"></script>
 <style type="text/tailwindcss">
   @import "tailwindcss";
 
@@ -164,13 +162,6 @@
   span.refs span.ref { @apply border-transparent bg-blue-500/15 text-accent; }
   span.refs a { @apply text-inherit; }
 
-  /* gitweb nests these links inside the heading's link, which HTML doesn't allow,
-     so browsers move them after it and leave empty labels behind. */
-  a.title .refs span:empty { @apply hidden; }
-  div.header:has(> a.title + a) { @apply flex items-center gap-2; }
-  a.title:has(+ a) { @apply flex-1; }
-  a.title ~ a { @apply rounded-full bg-green-500/15 px-2 text-xs font-medium text-add; }
-
   /* ---- tables ---- */
 
   table {
@@ -269,3 +260,6 @@
   .popup { @apply absolute rounded-md border border-line bg-card p-3 shadow-lg; }
   .close-button { @apply absolute top-1 right-1 cursor-pointer; }
 </style>
+<!-- Has to come after the stylesheet: in XHTML, Tailwind only finds one that is
+     already on the page. -->
+<script src="/static/tailwindcss.js"></script>
