@@ -16,34 +16,6 @@
   console.log(`DarkReader version: ${DarkReader.version}`);
 </script>
 
-<!-- markdown-style links for repo descriptions -->
-<script>
-  function parseMarkdownLinks(text) {
-    const result = text.replace(/\[([^\]]+)\]\(([^\)]+)\)/, "$1");
-    console.log("parseMarkdownLinks", text, result);
-    return result;
-  }
-
-  try {
-    document.querySelectorAll(".project_list tr td a").forEach((link) => {
-      const title = link.getAttribute("title");
-
-      // skip if no title
-      if (!title) return;
-
-      // textContent, not innerHTML: descriptions come from the repo and could contain HTML
-      link.textContent = parseMarkdownLinks(title);
-    });
-
-    document.querySelectorAll(".projects_list tr td").forEach((td) => {
-      // skip empty cells and cells that contain markup
-      if (!td.textContent || td.children.length) return;
-
-      td.textContent = parseMarkdownLinks(td.textContent);
-    });
-  } catch (error) {}
-</script>
-
 <!-- custom styles -->
 <style>
   /* import MonaspiceNe (Monaspace Neon) */

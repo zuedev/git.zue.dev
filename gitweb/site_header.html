@@ -1,0 +1,71 @@
+<!-- Shown at the top of every page, in every theme. gitweb.conf hides the admin
+     links that don't apply. -->
+<style>
+  .site_header {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding: 0.5rem;
+  }
+</style>
+
+<div class="site_header">
+  <label>Theme:
+    <select id="theme_select" autocomplete="off">
+      <option value="default">Default</option>
+      <option value="modern">Modern</option>
+    </select>
+  </label>
+  <span class="header_signed_out"><a href="/?login" rel="nofollow">Admin sign in</a></span>
+  <span class="header_signed_in">Signed in as admin: <a href="/">all repositories</a> | <a href="/?logout" rel="nofollow">sign out</a></span>
+</div>
+
+<!-- theme dropdown: gitweb.conf reads the cookie and picks the theme -->
+<script>
+  (function () {
+    const select = document.getElementById("theme_select");
+    const savedTheme = () =>
+      /(^|;\s*)gitweb_theme=modern(;|$)/.test(document.cookie) ? "modern" : "default";
+
+    select.value = savedTheme();
+    select.addEventListener("change", () => {
+      const secure = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `gitweb_theme=${select.value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+      location.reload();
+    });
+
+    // The back button can restore a page from before the theme was changed.
+    const pageTheme = select.value;
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted && savedTheme() !== pageTheme) location.reload();
+    });
+  })();
+</script>
+
+<!-- markdown-style links for repo descriptions -->
+<script>
+  function parseMarkdownLinks(text) {
+    const result = text.replace(/\[([^\]]+)\]\(([^\)]+)\)/, "$1");
+    console.log("parseMarkdownLinks", text, result);
+    return result;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".project_list tr td a").forEach((link) => {
+      const title = link.getAttribute("title");
+
+      // skip if no title
+      if (!title) return;
+
+      // textContent, not innerHTML: descriptions come from the repo and could contain HTML
+      link.textContent = parseMarkdownLinks(title);
+    });
+
+    document.querySelectorAll(".projects_list tr td").forEach((td) => {
+      // skip empty cells and cells that contain markup
+      if (!td.textContent || td.children.length) return;
+
+      td.textContent = parseMarkdownLinks(td.textContent);
+    });
+  });
+</script>

@@ -1,0 +1,271 @@
+<!-- "Modern" theme. gitweb.conf adds this to <head> in place of gitweb.css.
+     Tailwind compiles the stylesheet below in the browser. -->
+<style>
+  :root { color-scheme: light dark; }
+  /* Hide the page until Tailwind is ready, so it doesn't flash unstyled. */
+  .theme_loading body { visibility: hidden; }
+</style>
+<script>
+  document.documentElement.classList.add("theme_loading");
+  // Show the page anyway if Tailwind doesn't load.
+  setTimeout(() => document.documentElement.classList.remove("theme_loading"), 1500);
+
+  // gitweb separates links with "|" as plain text. Drop those, and mark the
+  // name of the current page, so that links can be styled as tabs and buttons.
+  document.addEventListener("DOMContentLoaded", () => {
+    // Browsers show the end of gitweb's XML doctype as text.
+    const first = document.body.firstChild;
+    if (first.nodeType === Node.TEXT_NODE && first.textContent.trim() === "]>") first.remove();
+
+    // Some headings are blank, only there as a coloured bar.
+    document.querySelectorAll("div.title").forEach((title) => {
+      if (!title.textContent.trim()) title.remove();
+    });
+
+    document.querySelectorAll(".page_nav, td.link, .log_link").forEach((element) => {
+      let firstRow = element.matches(".page_nav");
+      [...element.childNodes].forEach((node) => {
+        if (node.nodeName === "BR" && element.matches(".page_nav")) {
+          firstRow = false;
+          const rowBreak = document.createElement("div");
+          rowBreak.className = "row_break";
+          node.replaceWith(rowBreak);
+        }
+        if (node.nodeType !== Node.TEXT_NODE) return;
+
+        const parts = node.textContent.split(/[|\u22C5]/).map((part) => part.trim());
+        node.replaceWith(
+          ...parts.filter(Boolean).map((part) => {
+            const span = document.createElement("span");
+            span.className = firstRow ? "current" : "note";
+            span.textContent = part;
+            return span;
+          }),
+        );
+      });
+    });
+  });
+</script>
+<script src="/static/tailwindcss.js"></script>
+<style type="text/tailwindcss">
+  @import "tailwindcss";
+
+  @theme {
+    --color-page: var(--page);
+    --color-card: var(--card);
+    --color-raised: var(--raised);
+    --color-line: var(--line);
+    --color-ink: var(--ink);
+    --color-soft: var(--soft);
+    --color-accent: var(--accent);
+    --color-add: var(--add);
+    --color-add-bg: var(--add-bg);
+    --color-rem: var(--rem);
+    --color-rem-bg: var(--rem-bg);
+  }
+
+  :root {
+    --page: var(--color-zinc-50);
+    --card: var(--color-white);
+    --raised: var(--color-zinc-100);
+    --line: var(--color-zinc-200);
+    --ink: var(--color-zinc-900);
+    --soft: var(--color-zinc-500);
+    --accent: var(--color-blue-700);
+    --add: var(--color-green-800);
+    --add-bg: var(--color-green-50);
+    --rem: var(--color-red-800);
+    --rem-bg: var(--color-red-50);
+
+    @variant dark {
+      --page: var(--color-zinc-950);
+      --card: var(--color-zinc-900);
+      --raised: var(--color-zinc-800);
+      --line: var(--color-zinc-800);
+      --ink: var(--color-zinc-100);
+      --soft: var(--color-zinc-400);
+      --accent: var(--color-blue-400);
+      --add: var(--color-green-300);
+      --add-bg: color-mix(in oklab, var(--color-green-500) 12%, transparent);
+      --rem: var(--color-red-300);
+      --rem-bg: color-mix(in oklab, var(--color-red-500) 12%, transparent);
+    }
+  }
+
+  /* ---- page ---- */
+
+  .theme_loading body { visibility: visible; }
+  html { @apply bg-page; }
+  body { @apply mx-auto max-w-7xl px-4 pb-10 font-sans text-sm text-ink sm:px-6; }
+  a { @apply text-accent hover:underline; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  input[type="text"], select {
+    @apply rounded-md border border-line bg-card px-2.5 py-1 text-ink;
+  }
+  input[type="submit"] {
+    @apply cursor-pointer rounded-md bg-accent px-3 py-1 font-medium text-card hover:opacity-90;
+  }
+
+  /* ---- top of the page ---- */
+
+  body .site_header {
+    @apply flex-wrap items-center gap-x-5 gap-y-2 px-0 py-3 text-xs text-soft;
+  }
+  .site_header select { @apply ml-1 py-0.5; }
+
+  .page_header {
+    @apply flex flex-wrap items-center gap-x-1.5 border-t border-line pt-5 pb-4 text-xl font-semibold text-soft;
+  }
+  .page_header a { @apply text-ink; }
+  .page_header a:has(img.logo) { @apply order-last ml-auto; }
+  img.logo { @apply dark:hue-rotate-180 dark:invert; }
+
+  .search { @apply mb-4 flex flex-wrap items-center gap-2 text-soft; }
+  .search input[type="text"] { @apply w-64 max-w-full; }
+  .projsearch { @apply my-6 text-soft; }
+  .projsearch form { @apply mb-2 flex flex-wrap items-center gap-2; }
+  .projsearch input[type="text"] { @apply w-96 max-w-full; }
+
+  .page_nav { @apply mb-6 flex flex-wrap items-center gap-1 border-b border-line pb-3; }
+  .page_nav .row_break { @apply basis-full; }
+  .page_nav .row_break:not(:has(~ :not(.row_break))) { @apply hidden; }
+  .page_nav a, .page_nav .current { @apply rounded-md px-2.5 py-1 font-medium; }
+  .page_nav a { @apply text-soft hover:bg-raised hover:text-ink hover:no-underline; }
+  .page_nav .current { @apply bg-raised text-ink; }
+  .page_nav .note { @apply px-1 text-soft; }
+
+  .index_include .home_text { @apply gap-5 rounded-xl border border-line bg-card p-5; }
+  .index_include .home_text img { @apply size-16 rounded-full; }
+  .index_include .home_text h1 { @apply text-lg font-semibold; }
+  .index_include .home_text p { @apply text-soft; }
+  .index_include .home_text a { @apply text-accent; }
+
+  /* ---- headings and commit details ---- */
+
+  div.title, a.title { @apply block text-base font-semibold text-ink; }
+  div.header, div.title { @apply mt-6 mb-2; }
+  .title_text { @apply mb-4 overflow-x-auto text-soft; }
+  .page_path { @apply mb-3 font-mono text-soft; }
+  .list_head { @apply my-3 text-soft; }
+  .list_head:not(:has(*)) { @apply my-0; }
+  .author_date { @apply text-soft; }
+  span.age { @apply float-right ml-4 text-xs font-normal text-soft; }
+  span.signoff { @apply text-soft; }
+  img.avatar { @apply inline-block rounded-full align-middle; }
+
+  .log_body { @apply mb-8 border-b border-line pb-6 font-mono text-[13px] wrap-anywhere; }
+  .log_link { @apply float-right ml-4 flex gap-3 text-xs; }
+
+  span.refs span {
+    @apply inline-block rounded-full border border-line bg-raised px-2 text-xs font-medium text-soft;
+  }
+  span.refs span.head { @apply border-transparent bg-green-500/15 text-add; }
+  span.refs span.tag { @apply border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300; }
+  span.refs span.ref { @apply border-transparent bg-blue-500/15 text-accent; }
+  span.refs a { @apply text-inherit; }
+
+  /* gitweb nests these links inside the heading's link, which HTML doesn't allow,
+     so browsers move them after it and leave empty labels behind. */
+  a.title .refs span:empty { @apply hidden; }
+  div.header:has(> a.title + a) { @apply flex items-center gap-2; }
+  a.title:has(+ a) { @apply flex-1; }
+  a.title ~ a { @apply rounded-full bg-green-500/15 px-2 text-xs font-medium text-add; }
+
+  /* ---- tables ---- */
+
+  table {
+    @apply w-full border-separate border-spacing-0 overflow-hidden rounded-xl border border-line bg-card text-sm max-md:block max-md:overflow-x-auto;
+  }
+  th { @apply bg-raised px-3 py-2 text-left text-xs font-medium text-soft; }
+  th a.header { @apply text-soft hover:text-ink; }
+  td { @apply px-3 py-2 align-top; }
+  tr + tr > td { @apply border-t border-line; }
+  tr.light:hover, tr.dark:hover { @apply bg-raised/50; }
+
+  a.list { @apply text-ink; }
+  a.subject, a.name, .project_list td:first-child a.list { @apply font-medium; }
+  .author a.list, td.author { @apply text-soft; }
+  td i { @apply text-soft not-italic; }
+  td.author, td i, td.age0, td.age1, td.age2, td.noage { @apply whitespace-nowrap; }
+  td.age1, td.age2, td.noage { @apply text-soft; }
+  td.age0 { @apply font-medium text-add; }
+  td.link { @apply text-right text-xs whitespace-nowrap; }
+  td.link > * + * { @apply ml-3; }
+  td.link a { @apply text-soft hover:text-accent; }
+  td.category { @apply bg-raised font-semibold; }
+  td.current_head { @apply font-semibold; }
+  td.mode, td.size, td.sha1 { @apply font-mono text-xs leading-5 text-soft; }
+  td.size { @apply text-right; }
+  td.mode, td.size { @apply w-px whitespace-nowrap; }
+  .projects_list td:first-child, .object_header td:first-child { @apply w-32 text-soft; }
+  .object_header tr > td { @apply border-0 py-1; }
+  .object_header { @apply py-2 text-ink; }
+  .object_header td[rowspan] { @apply w-14; }
+
+  .file_status.new { @apply text-add; }
+  .file_status.deleted { @apply text-rem; }
+  .file_status { @apply text-soft; }
+
+  /* ---- files ---- */
+
+  .page_body { @apply mb-4 font-mono text-[13px]; }
+  .page_body:has(> .pre) { @apply overflow-x-auto rounded-xl border border-line bg-card py-3; }
+  .page_body .pre, td.pre { @apply font-mono text-[13px] leading-5 whitespace-pre; }
+  .page_body > .pre { @apply w-max min-w-full px-3 target:bg-amber-500/15 hover:bg-raised/50; }
+  .page_body table:not(.blame) { @apply font-sans; }
+  a.linenr { @apply mr-3 text-soft select-none; }
+  .readme { @apply rounded-xl border border-line bg-card p-5; }
+
+  table.blame { @apply block overflow-x-auto; }
+  table.blame td { @apply border-0 py-0; }
+  table.blame td.pre { @apply w-full; }
+  table.blame td.linenr { @apply text-right; }
+  table.blame tr:has(> .sha1) > td { @apply border-t border-line; }
+  #progress_bar { @apply h-0.5 bg-accent; }
+  #progress_info { @apply float-right text-soft; }
+
+  .num { @apply text-blue-700 dark:text-blue-300; }
+  .str, .dstr { @apply text-emerald-700 dark:text-emerald-300; }
+  .esc { @apply text-pink-700 dark:text-pink-300; }
+  .com, .slc { @apply text-soft italic; }
+  .dir, .kwb { @apply text-amber-700 dark:text-amber-300; }
+  .kwa, .kwc { @apply text-purple-700 dark:text-purple-300; }
+  .kwd { @apply text-sky-700 dark:text-sky-300; }
+  .match { @apply rounded-sm bg-amber-500/25; }
+  .atnight { @apply text-rem; }
+
+  /* ---- diffs ---- */
+
+  .patch { @apply my-5 overflow-x-auto rounded-xl border border-line bg-card pb-2; }
+  .diff { @apply px-3 font-mono text-[13px] leading-5 whitespace-pre; }
+  .diff.header { @apply my-0 bg-raised py-2 font-semibold whitespace-normal; }
+  .diff.extended_header, .diff.extended_header a { @apply text-xs text-soft; }
+  .diff.extended_header { @apply py-1 whitespace-normal; }
+  .diff.from_file, .diff.from_file a, .diff.rem { @apply text-rem; }
+  .diff.to_file, .diff.to_file a, .diff.add { @apply text-add; }
+  .diff.add { @apply bg-add-bg; }
+  .diff.rem { @apply bg-rem-bg; }
+  .diff.add .marked { @apply rounded-sm bg-green-500/30; }
+  .diff.rem .marked { @apply rounded-sm bg-red-500/30; }
+  .diff.chunk_header { @apply my-1 bg-blue-500/10 py-0.5 text-accent; }
+  .diff.incomplete, .diff.nodifferences { @apply text-soft; }
+  .chunk_block { @apply grid grid-cols-2; }
+  .chunk_block .old, .chunk_block .new { @apply min-w-0 overflow-x-auto; }
+  .chunk_block .new { @apply col-start-2 border-l border-line; }
+  .chunk_block.ctx .old, .chunk_block.rem .old, .chunk_block.chg .old { @apply col-start-1; }
+
+  /* ---- bottom of the page ---- */
+
+  .page_footer {
+    @apply mt-10 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-soft;
+  }
+  .page_footer_text { @apply mr-auto; }
+  a.rss_logo { @apply rounded-md border border-line px-2 py-0.5 text-xs font-medium text-soft hover:text-ink hover:no-underline; }
+  #generating_info { @apply mt-3 text-xs text-soft; }
+
+  .error { @apply text-rem; }
+  .remote { @apply mb-4; }
+  span.remote { @apply hidden; }
+  .popup { @apply absolute rounded-md border border-line bg-card p-3 shadow-lg; }
+  .close-button { @apply absolute top-1 right-1 cursor-pointer; }
+</style>

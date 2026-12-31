@@ -14,6 +14,10 @@ To start the development environment, run the following command:
 docker compose -f docker-compose.dev.yaml up --build --remove-orphans --watch
 ```
 
+## Themes
+
+The dropdown at the top of the website switches between the default theme and "Modern". The choice is saved in a cookie, so each visitor has their own. The modern theme is in `gitweb/theme_modern.html`, written with Tailwind CSS, which compiles it in the browser.
+
 ## Private repositories
 
 Repositories are public on the website unless they have a password. Passwords are set in a `.env` file next to `docker-compose.yaml` on the server, one `repo=password` per line:
