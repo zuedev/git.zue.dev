@@ -14,8 +14,8 @@
 <div class="site_header">
   <label>Theme:
     <select id="theme_select" autocomplete="off">
-      <option value="default">Default</option>
       <option value="modern">Modern</option>
+      <option value="gitweb">gitweb</option>
     </select>
   </label>
   <span class="header_signed_out"><a href="/?login" rel="nofollow">Admin sign in</a></span>
@@ -28,7 +28,7 @@
   (function () {
     const select = document.getElementById("theme_select");
     const savedTheme = () =>
-      /(^|;\s*)gitweb_theme=modern(;|$)/.test(document.cookie) ? "modern" : "default";
+      /(^|;\s*)gitweb_theme=gitweb(;|$)/.test(document.cookie) ? "gitweb" : "modern";
 
     select.value = savedTheme();
     select.addEventListener("change", () => {

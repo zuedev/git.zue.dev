@@ -16,7 +16,7 @@ docker compose -f docker-compose.dev.yaml up --build --remove-orphans --watch
 
 ## Themes
 
-The dropdown at the top of the website switches between the default theme and "Modern". The choice is saved in a cookie, so each visitor has their own. The modern theme is in `gitweb/theme_modern.html`, written with Tailwind CSS, which compiles it in the browser.
+The dropdown at the top of the website switches between "Modern", the default, and "gitweb", which is gitweb's own look. The choice is saved in a cookie, so each visitor has their own. The modern theme is in `gitweb/theme_modern.html`, written with Tailwind CSS, which compiles it in the browser.
 
 ## Private repositories
 
